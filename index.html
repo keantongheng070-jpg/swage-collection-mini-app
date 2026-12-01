@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111111">
+<title>SWAGE COLLECTION</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#f5f5f2;--ink:#111;--muted:#777;--line:#e4e4df;--card:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,Helvetica,sans-serif}
+button,input,select,textarea{font:inherit}button{cursor:pointer}
+.wrap{max-width:760px;margin:auto;padding:0 16px 100px}
+header{background:#111;color:white;padding:22px 16px 18px}
+.head{max-width:760px;margin:auto;display:flex;justify-content:space-between;align-items:center}
+.brand{font-size:21px;font-weight:900;letter-spacing:2px}.sub{font-size:10px;letter-spacing:3px;color:#bbb;margin-top:5px}
+.lang{border:1px solid #555;color:#fff;background:transparent;border-radius:20px;padding:8px 12px;font-size:12px}
+.hero{margin:18px 0;background:#171717;color:white;padding:25px 20px;border-radius:14px;min-height:155px;display:flex;flex-direction:column;justify-content:center}
+.hero small{letter-spacing:3px;color:#bbb}.hero h1{font-size:29px;line-height:1.05;margin:10px 0}.hero p{margin:0;color:#ccc;font-size:13px}
+.section-title{display:flex;justify-content:space-between;align-items:center;margin:24px 0 12px}.section-title h2{font-size:17px;margin:0}.section-title span{font-size:12px;color:var(--muted)}
+.filters{display:flex;gap:8px;overflow:auto;padding-bottom:5px}.filter{white-space:nowrap;border:1px solid var(--line);background:white;border-radius:20px;padding:8px 13px;font-size:12px}.filter.active{background:#111;color:white;border-color:#111}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.product{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.photo{height:180px;background:#e8e8e4;display:flex;align-items:center;justify-content:center;color:#777;font-size:12px;position:relative}
+.photo img{width:100%;height:100%;object-fit:cover}
+.photo .placeholder{font-size:40px;font-weight:900;letter-spacing:2px;color:#bbb}
+.info{padding:12px}.name{font-weight:700;font-size:14px}.meta{font-size:11px;color:var(--muted);margin:5px 0 10px}.price-row{display:flex;align-items:center;justify-content:space-between}.price{font-weight:800}.add{background:#111;color:white;border:0;border-radius:20px;padding:8px 12px;font-size:12px}
+.panel{background:white;border:1px solid var(--line);border-radius:12px;padding:15px;margin-top:18px}
+.cart-row{display:flex;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);font-size:13px}.qty{display:flex;align-items:center;gap:8px}.qty button{width:25px;height:25px;border:1px solid var(--line);background:white;border-radius:50%}
+.total{display:flex;justify-content:space-between;font-weight:800;padding-top:14px}
+label{display:block;font-size:12px;font-weight:700;margin:12px 0 6px}input,textarea{width:100%;border:1px solid var(--line);border-radius:9px;padding:12px;background:#fff;outline:none}textarea{min-height:70px;resize:vertical}
+.primary{width:100%;border:0;background:#111;color:white;border-radius:10px;padding:14px;font-weight:700;margin-top:14px}
+.note{font-size:11px;color:var(--muted);line-height:1.5;margin-top:10px}
+footer{text-align:center;color:#888;font-size:11px;padding:25px 0}
+.cartbar{position:fixed;bottom:0;left:0;right:0;background:#111;color:#fff;padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:none;z-index:5}
+.cartbar button{max-width:728px;margin:auto;display:flex;width:100%;justify-content:space-between;background:transparent;color:#fff;border:0;font-weight:700}
+.empty{color:#888;font-size:13px;padding:8px 0}
+@media(min-width:620px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.photo{height:210px}}
+</style>
+</head>
+<body>
+<header><div class="head"><div><div class="brand">SWAGE COLLECTION</div><div class="sub">STREETWEAR • EVERYDAY STYLE</div></div><button class="lang" id="langBtn">ខ្មែរ / EN</button></div></header>
+<main class="wrap">
+<section class="hero"><small>NEW SEASON / 2026</small><h1>WEAR YOUR<br>OWN STYLE.</h1><p>Discover your everyday streetwear essentials.</p></section>
+<div class="section-title"><h2 id="productsTitle">Shop collection</h2><span id="productCount">4 items</span></div>
+<div class="filters" id="filters">
+<button class="filter active" data-cat="All">All</button><button class="filter" data-cat="T-Shirts">T-Shirts</button><button class="filter" data-cat="Long Sleeves">Long Sleeves</button><button class="filter" data-cat="Pants">Pants</button>
+</div>
+<div class="grid" id="products"></div>
+<section class="panel" id="cartPanel">
+<div class="section-title" style="margin:0 0 8px"><h2 id="cartTitle">Your cart</h2><span id="cartCount">0 items</span></div>
+<div id="cartItems"><div class="empty">Your cart is empty.</div></div>
+<div class="total"><span>Total</span><span id="total">$0.00</span></div>
+</section>
+<section class="panel">
+<h2 style="font-size:17px;margin:0" id="checkoutTitle">Checkout</h2>
+<label for="customer" id="nameLabel">Your name</label><input id="customer" placeholder="Full name" autocomplete="name">
+<label for="phone" id="phoneLabel">Phone number</label><input id="phone" placeholder="e.g. 012 345 678" inputmode="tel">
+<label for="address" id="addressLabel">Delivery address</label><textarea id="address" placeholder="District, street, village..."></textarea>
+<button class="primary" id="orderBtn">PLACE ORDER VIA TELEGRAM</button>
+<p class="note" id="note">Demo shop with sample products. Replace product names, prices and photos with your real stock before publishing. Order details will open Telegram's share screen for you to send.</p>
+</section>
+<footer>© 2026 SWAGE COLLECTION · THANK YOU FOR SHOPPING WITH US</footer>
+</main>
+<div class="cartbar" id="cartBar"><button id="cartBarBtn"><span id="barLabel">VIEW CART</span><span id="barTotal">$0.00 · 0</span></button></div>
+<script>
+const tg = window.Telegram?.WebApp;
+if(tg){tg.ready();tg.expand();}
+const products=[
+{id:1,name:"Essential Boxy Tee",cat:"T-Shirts",price:9.99,size:"S / M / L / XL",mark:"SWAGE"},
+{id:2,name:"Graphic Street Tee",cat:"T-Shirts",price:12.00,size:"M / L / XL",mark:"STREET"},
+{id:3,name:"Classic Long Sleeve",cat:"Long Sleeves",price:9.99,size:"S / M / L / XL",mark:"LONG"},
+{id:4,name:"Utility Cargo Pants",cat:"Pants",price:18.00,size:"28 / 30 / 32 / 34",mark:"CARGO"}
+];
+let cart={},category="All",kh=false;
+const money=n=>"$"+n.toFixed(2);
+function renderProducts(){
+ document.getElementById("products").innerHTML=products.filter(p=>category==="All"||p.cat===category).map(p=>`<article class="product"><div class="photo"><span class="placeholder">${p.mark}</span></div><div class="info"><div class="name">${p.name}</div><div class="meta">${p.cat} · ${p.size}</div><div class="price-row"><span class="price">${money(p.price)}</span><button class="add" onclick="add(${p.id})">+ Add</button></div></div></article>`).join("");
+}
+function add(id){cart[id]=(cart[id]||0)+1;renderCart()}
+function change(id,d){cart[id]=(cart[id]||0)+d;if(cart[id]<=0)delete cart[id];renderCart()}
+function renderCart(){
+ const entries=products.filter(p=>cart[p.id]);const count=entries.reduce((s,p)=>s+cart[p.id],0);const total=entries.reduce((s,p)=>s+p.price*cart[p.id],0);
+ document.getElementById("cartCount").textContent=count+" items";document.getElementById("total").textContent=money(total);
+ document.getElementById("cartItems").innerHTML=entries.length?entries.map(p=>`<div class="cart-row"><div><b>${p.name}</b><br><span style="color:#777">${money(p.price)} each</span></div><div class="qty"><button onclick="change(${p.id},-1)">−</button>${cart[p.id]}<button onclick="change(${p.id},1)">+</button></div></div>`).join(""):'<div class="empty">Your cart is empty.</div>';
+ document.getElementById("cartBar").style.display=count?"block":"none";document.getElementById("barTotal").textContent=money(total)+" · "+count;
+}
+document.querySelectorAll(".filter").forEach(b=>b.addEventListener("click",()=>{category=b.dataset.cat;document.querySelectorAll(".filter").forEach(x=>x.classList.toggle("active",x===b));renderProducts()}));
+document.getElementById("cartBarBtn").onclick=()=>document.getElementById("cartPanel").scrollIntoView({behavior:"smooth"});
+document.getElementById("orderBtn").onclick=()=>{
+ const entries=products.filter(p=>cart[p.id]);if(!entries.length){alert("Please add products to your cart first.");return}
+ const name=document.getElementById("customer").value.trim(),phone=document.getElementById("phone").value.trim(),address=document.getElementById("address").value.trim();
+ if(!name||!phone||!address){alert("Please fill in your name, phone number and delivery address.");return}
+ const total=entries.reduce((s,p)=>s+p.price*cart[p.id],0);
+ const lines=entries.map(p=>`- ${p.name} x${cart[p.id]} = ${money(p.price*cart[p.id])}`).join("\n");
+ const msg=`SWAGE COLLECTION ORDER\nName: ${name}\nPhone: ${phone}\nAddress: ${address}\n\nItems:\n${lines}\n\nTOTAL: ${money(total)}`;
+ const url="https://t.me/share/url?url="+encodeURIComponent("https://t.me/Swage_collectionbot")+"&text="+encodeURIComponent(msg);
+ if(tg?.openTelegramLink)tg.openTelegramLink(url);else window.open(url,"_blank");
+};
+document.getElementById("langBtn").onclick=()=>{kh=!kh;document.getElementById("productsTitle").textContent=kh?"ទំនិញរបស់យើង":"Shop collection";document.getElementById("cartTitle").textContent=kh?"កន្ត្រកទំនិញ":"Your cart";document.getElementById("checkoutTitle").textContent=kh?"បញ្ជាទិញ":"Checkout";document.getElementById("nameLabel").textContent=kh?"ឈ្មោះរបស់អ្នក":"Your name";document.getElementById("phoneLabel").textContent=kh?"លេខទូរស័ព្ទ":"Phone number";document.getElementById("addressLabel").textContent=kh?"អាសយដ្ឋានដឹកជញ្ជូន":"Delivery address";document.getElementById("orderBtn").textContent=kh?"បញ្ជាទិញតាម TELEGRAM":"PLACE ORDER VIA TELEGRAM";document.getElementById("barLabel").textContent=kh?"មើលកន្ត្រក":"VIEW CART";};
+renderProducts();renderCart();
+</script>
+</body>
+</html>
