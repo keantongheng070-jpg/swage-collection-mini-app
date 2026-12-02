@@ -10,6 +10,7 @@
 :root{--bg:#f5f5f2;--ink:#111;--muted:#777;--line:#e4e4df;--card:#fff}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,Helvetica,sans-serif}
 button,input,select,textarea{font:inherit}button{cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}
 .wrap{max-width:760px;margin:auto;padding:0 16px 100px}
 header{background:#111;color:white;padding:22px 16px 18px}
 .head{max-width:760px;margin:auto;display:flex;justify-content:space-between;align-items:center}
@@ -24,9 +25,12 @@ header{background:#111;color:white;padding:22px 16px 18px}
 .photo{height:180px;background:#e8e8e4;display:flex;align-items:center;justify-content:center;color:#777;font-size:12px;position:relative}
 .photo img{width:100%;height:100%;object-fit:cover}
 .photo .placeholder{font-size:40px;font-weight:900;letter-spacing:2px;color:#bbb}
-.info{padding:12px}.name{font-weight:700;font-size:14px}.meta{font-size:11px;color:var(--muted);margin:5px 0 10px}.price-row{display:flex;align-items:center;justify-content:space-between}.price{font-weight:800}.add{background:#111;color:white;border:0;border-radius:20px;padding:8px 12px;font-size:12px}
+.info{padding:12px}.name{font-weight:700;font-size:14px}.meta{font-size:11px;color:var(--muted);margin:5px 0 10px}
+.price-row{display:flex;align-items:center;justify-content:space-between;gap:8px}.price{font-weight:800}.add{background:#111;color:white;border:0;border-radius:20px;padding:8px 12px;font-size:12px}
+.size-select{width:100%;margin:9px 0 8px;padding:9px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.stock-note{font-size:11px;color:var(--muted);min-height:14px}
 .panel{background:white;border:1px solid var(--line);border-radius:12px;padding:15px;margin-top:18px}
-.cart-row{display:flex;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);font-size:13px}.qty{display:flex;align-items:center;gap:8px}.qty button{width:25px;height:25px;border:1px solid var(--line);background:white;border-radius:50%}
+.cart-row{display:flex;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);font-size:13px}.qty{display:flex;align-items:center;gap:8px;white-space:nowrap}.qty button{width:25px;height:25px;border:1px solid var(--line);background:white;border-radius:50%}
 .total{display:flex;justify-content:space-between;font-weight:800;padding-top:14px}
 label{display:block;font-size:12px;font-weight:700;margin:12px 0 6px}input,textarea{width:100%;border:1px solid var(--line);border-radius:9px;padding:12px;background:#fff;outline:none}textarea{min-height:70px;resize:vertical}
 .primary{width:100%;border:0;background:#111;color:white;border-radius:10px;padding:14px;font-weight:700;margin-top:14px}
@@ -42,11 +46,14 @@ footer{text-align:center;color:#888;font-size:11px;padding:25px 0}
 <header><div class="head"><div><div class="brand">SWAGE COLLECTION</div><div class="sub">STREETWEAR • EVERYDAY STYLE</div></div><button class="lang" id="langBtn">ខ្មែរ / EN</button></div></header>
 <main class="wrap">
 <section class="hero"><small>NEW SEASON / 2026</small><h1>WEAR YOUR<br>OWN STYLE.</h1><p>Discover your everyday streetwear essentials.</p></section>
-<div class="section-title"><h2 id="productsTitle">Shop collection</h2><span id="productCount">4 items</span></div>
+<div class="section-title"><h2 id="productsTitle">Shop collection</h2><span id="productCount">Loading...</span></div>
 <div class="filters" id="filters">
-<button class="filter active" data-cat="All">All</button><button class="filter" data-cat="T-Shirts">T-Shirts</button><button class="filter" data-cat="Long Sleeves">Long Sleeves</button><button class="filter" data-cat="Pants">Pants</button>
+<button class="filter active" data-cat="All">All</button>
+<button class="filter" data-cat="T-Shirts">T-Shirts</button>
+<button class="filter" data-cat="Long Sleeves">Long Sleeves</button>
+<button class="filter" data-cat="Pants">Pants</button>
 </div>
-<div class="grid" id="products"></div>
+<div class="grid" id="products"><div class="empty">Loading products...</div></div>
 <section class="panel" id="cartPanel">
 <div class="section-title" style="margin:0 0 8px"><h2 id="cartTitle">Your cart</h2><span id="cartCount">0 items</span></div>
 <div id="cartItems"><div class="empty">Your cart is empty.</div></div>
@@ -58,90 +65,222 @@ footer{text-align:center;color:#888;font-size:11px;padding:25px 0}
 <label for="phone" id="phoneLabel">Phone number</label><input id="phone" placeholder="e.g. 012 345 678" inputmode="tel">
 <label for="address" id="addressLabel">Delivery address</label><textarea id="address" placeholder="District, street, village..."></textarea>
 <button class="primary" id="orderBtn">PLACE ORDER VIA TELEGRAM</button>
-<p class="note" id="note">Demo shop with sample products. Replace product names, prices and photos with your real stock before publishing. Orders are sent to our shop for confirmation.</p>
+<p class="note" id="note">Products, sizes and stock are loaded from our live inventory. Orders are sent to our shop for confirmation.</p>
 </section>
 <footer>© 2026 SWAGE COLLECTION · THANK YOU FOR SHOPPING WITH US</footer>
 </main>
 <div class="cartbar" id="cartBar"><button id="cartBarBtn"><span id="barLabel">VIEW CART</span><span id="barTotal">$0.00 · 0</span></button></div>
 <script>
 const tg = window.Telegram?.WebApp;
-if(tg){tg.ready();tg.expand();}
-const products=[
-{id:1,name:"Essential Boxy Tee",cat:"T-Shirts",price:9.99,size:"S / M / L / XL",mark:"SWAGE"},
-{id:2,name:"Graphic Street Tee",cat:"T-Shirts",price:12.00,size:"M / L / XL",mark:"STREET"},
-{id:3,name:"Classic Long Sleeve",cat:"Long Sleeves",price:9.99,size:"S / M / L / XL",mark:"LONG"},
-{id:4,name:"Utility Cargo Pants",cat:"Pants",price:18.00,size:"28 / 30 / 32 / 34",mark:"CARGO"}
-];
-let cart={},category="All",kh=false;
-const money=n=>"$"+n.toFixed(2);
-function renderProducts(){
- document.getElementById("products").innerHTML=products.filter(p=>category==="All"||p.cat===category).map(p=>`<article class="product"><div class="photo"><span class="placeholder">${p.mark}</span></div><div class="info"><div class="name">${p.name}</div><div class="meta">${p.cat} · ${p.size}</div><div class="price-row"><span class="price">${money(p.price)}</span><button class="add" onclick="add(${p.id})">+ Add</button></div></div></article>`).join("");
-}
-function add(id){cart[id]=(cart[id]||0)+1;renderCart()}
-function change(id,d){cart[id]=(cart[id]||0)+d;if(cart[id]<=0)delete cart[id];renderCart()}
-function renderCart(){
- const entries=products.filter(p=>cart[p.id]);const count=entries.reduce((s,p)=>s+cart[p.id],0);const total=entries.reduce((s,p)=>s+p.price*cart[p.id],0);
- document.getElementById("cartCount").textContent=count+" items";document.getElementById("total").textContent=money(total);
- document.getElementById("cartItems").innerHTML=entries.length?entries.map(p=>`<div class="cart-row"><div><b>${p.name}</b><br><span style="color:#777">${money(p.price)} each</span></div><div class="qty"><button onclick="change(${p.id},-1)">−</button>${cart[p.id]}<button onclick="change(${p.id},1)">+</button></div></div>`).join(""):'<div class="empty">Your cart is empty.</div>';
- document.getElementById("cartBar").style.display=count?"block":"none";document.getElementById("barTotal").textContent=money(total)+" · "+count;
-}
-document.querySelectorAll(".filter").forEach(b=>b.addEventListener("click",()=>{category=b.dataset.cat;document.querySelectorAll(".filter").forEach(x=>x.classList.toggle("active",x===b));renderProducts()}));
-document.getElementById("cartBarBtn").onclick=()=>document.getElementById("cartPanel").scrollIntoView({behavior:"smooth"});
+if (tg) { tg.ready(); tg.expand(); }
+
 const ORDER_WEB_APP_URL = "https://script.google.com/macros/s/AKfycby-5uH9cLfaFGkcehjsX9Z4LfWTdNiI81yRj5VASTA1npc7itVqZ4BzsMkV-J409aJRqg/exec";
+let products = [];
+let cart = {};
+let category = "All";
+let kh = false;
+
+const money = n => "$" + Number(n || 0).toFixed(2);
+function parseStock(value) {
+  const result = {};
+  String(value || "").split(",").forEach(part => {
+    const bits = part.trim().split(":");
+    const size = (bits[0] || "").trim();
+    if (size) result[size] = Math.max(0, Number(bits[1]) || 0);
+  });
+  return result;
+}
+function available(p, size) {
+  return Number((p.stockMap || {})[size] || 0);
+}
+function loadProducts() {
+  const callbackName = "swageProductsCallback";
+  window[callbackName] = function(data) {
+    products = (Array.isArray(data) ? data : []).map(p => ({
+      ...p,
+      id: String(p.id),
+      price: Number(p.price) || 0,
+      sizes: Array.isArray(p.sizes) ? p.sizes : [],
+      stockMap: parseStock(p.stock)
+    }));
+    renderProducts();
+  };
+  const script = document.createElement("script");
+  script.src = ORDER_WEB_APP_URL + "?action=products&callback=" + callbackName + "&_=" + Date.now();
+  script.onerror = () => {
+    document.getElementById("products").innerHTML =
+      '<div class="empty">Could not load products. Please refresh the page.</div>';
+    document.getElementById("productCount").textContent = "0 items";
+  };
+  document.body.appendChild(script);
+}
+function renderProducts() {
+  const visible = products.filter(p =>
+    category === "All" || p.category === category
+  );
+  document.getElementById("productCount").textContent = products.length + " items";
+  document.getElementById("products").innerHTML = visible.length ? visible.map(p => {
+    const sizeOptions = p.sizes.map(size => {
+      const qty = available(p, size);
+      return `<option value="${escapeHtml(size)}" ${qty < 1 ? "disabled" : ""}>${escapeHtml(size)}${qty < 1 ? " — Sold out" : " — " + qty + " left"}</option>`;
+    }).join("");
+    const image = p.image
+      ? `<img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}" onerror="this.remove()">`
+      : `<span class="placeholder">${escapeHtml((p.name || "SWAGE").slice(0, 6))}</span>`;
+    const inStock = p.sizes.some(size => available(p, size) > 0);
+    return `<article class="product">
+      <div class="photo">${image}</div>
+      <div class="info">
+        <div class="name">${escapeHtml(p.name)}</div>
+        <div class="meta">${escapeHtml(p.category || "Collection")}</div>
+        <div class="price-row"><span class="price">${money(p.price)}</span></div>
+        <select class="size-select" id="size-${safeId(p.id)}" ${inStock ? "" : "disabled"}>
+          <option value="">${inStock ? "Choose size" : "Out of stock"}</option>${sizeOptions}
+        </select>
+        <div class="stock-note">${inStock ? "Select your size" : "Currently unavailable"}</div>
+        <button class="add" style="width:100%" onclick="addToCart('${escapeJs(p.id)}')" ${inStock ? "" : "disabled"}>+ Add to cart</button>
+      </div>
+    </article>`;
+  }).join("") : '<div class="empty">No products found.</div>';
+}
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, c => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[c]));
+}
+function escapeJs(value) {
+  return String(value).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+}
+function safeId(value) {
+  return String(value).replace(/[^a-zA-Z0-9_-]/g, "_");
+}
+function addToCart(id) {
+  const product = products.find(p => p.id === String(id));
+  if (!product) return;
+  const select = document.getElementById("size-" + safeId(id));
+  const size = select ? select.value : "";
+  if (!size) {
+    alert(kh ? "សូមជ្រើសរើស Size ជាមុនសិន។" : "Please choose a size first.");
+    return;
+  }
+  const key = String(id) + "|" + size;
+  const current = Number(cart[key] || 0);
+  if (current + 1 > available(product, size)) {
+    alert(kh ? "Size នេះមិនមានស្តុកគ្រប់គ្រាន់ទេ។" : "Not enough stock for this size.");
+    return;
+  }
+  cart[key] = current + 1;
+  renderCart();
+}
+function changeCart(id, size, delta) {
+  const key = String(id) + "|" + size;
+  const product = products.find(p => p.id === String(id));
+  const next = Number(cart[key] || 0) + delta;
+  if (next <= 0) delete cart[key];
+  else if (product && next <= available(product, size)) cart[key] = next;
+  renderCart();
+}
+function renderCart() {
+  const entries = Object.entries(cart).map(([key, quantity]) => {
+    const [id, size] = key.split("|");
+    const product = products.find(p => p.id === id);
+    return product ? { ...product, size, quantity } : null;
+  }).filter(Boolean);
+  const count = entries.reduce((sum, item) => sum + item.quantity, 0);
+  const total = entries.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  document.getElementById("cartCount").textContent = count + " items";
+  document.getElementById("total").textContent = money(total);
+  document.getElementById("cartItems").innerHTML = entries.length ? entries.map(item =>
+    `<div class="cart-row">
+      <div><b>${escapeHtml(item.name)}</b><br><span style="color:#777">Size: ${escapeHtml(item.size)} · ${money(item.price)} each</span></div>
+      <div class="qty">
+        <button onclick="changeCart('${escapeJs(item.id)}','${escapeJs(item.size)}',-1)">−</button>
+        ${item.quantity}
+        <button onclick="changeCart('${escapeJs(item.id)}','${escapeJs(item.size)}',1)" ${item.quantity >= available(item, item.size) ? "disabled" : ""}>+</button>
+      </div>
+    </div>`
+  ).join("") : '<div class="empty">Your cart is empty.</div>';
+  document.getElementById("cartBar").style.display = count ? "block" : "none";
+  document.getElementById("barTotal").textContent = money(total) + " · " + count;
+}
+document.querySelectorAll(".filter").forEach(button => {
+  button.addEventListener("click", () => {
+    category = button.dataset.cat;
+    document.querySelectorAll(".filter").forEach(item =>
+      item.classList.toggle("active", item === button)
+    );
+    renderProducts();
+  });
+});
+document.getElementById("cartBarBtn").onclick = () =>
+  document.getElementById("cartPanel").scrollIntoView({behavior:"smooth"});
 
 document.getElementById("orderBtn").onclick = async () => {
- const button = document.getElementById("orderBtn");
- const entries = products.filter(p => cart[p.id]);
- if (!entries.length) {
-  alert(kh ? "សូមបន្ថែមទំនិញក្នុងកន្ត្រកជាមុនសិន។" : "Please add products to your cart first.");
-  return;
- }
+  const button = document.getElementById("orderBtn");
+  const entries = Object.entries(cart).map(([key, quantity]) => {
+    const [id, size] = key.split("|");
+    const product = products.find(p => p.id === id);
+    return product ? { id, name: product.name, size, quantity, price: product.price } : null;
+  }).filter(Boolean);
 
- const name = document.getElementById("customer").value.trim();
- const phone = document.getElementById("phone").value.trim();
- const address = document.getElementById("address").value.trim();
- if (!name || !phone || !address) {
-  alert(kh ? "សូមបំពេញឈ្មោះ លេខទូរស័ព្ទ និងអាសយដ្ឋាន។" : "Please fill in your name, phone number and delivery address.");
-  return;
- }
+  if (!entries.length) {
+    alert(kh ? "សូមបន្ថែមទំនិញក្នុងកន្ត្រកជាមុនសិន។" : "Please add products to your cart first.");
+    return;
+  }
+  const name = document.getElementById("customer").value.trim();
+  const phone = document.getElementById("phone").value.trim();
+  const address = document.getElementById("address").value.trim();
+  if (!name || !phone || !address) {
+    alert(kh ? "សូមបំពេញឈ្មោះ លេខទូរស័ព្ទ និងអាសយដ្ឋាន។" : "Please fill in your name, phone number and delivery address.");
+    return;
+  }
+  for (const item of entries) {
+    const product = products.find(p => p.id === item.id);
+    if (!product || item.quantity > available(product, item.size)) {
+      alert(kh ? "ស្តុកបានផ្លាស់ប្តូរ។ សូម Refresh ហើយពិនិត្យម្តងទៀត។" : "Stock has changed. Please refresh and check your cart again.");
+      return;
+    }
+  }
+  const total = entries.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const payload = { name, phone, address, items: entries, total };
 
- const total = entries.reduce((sum, p) => sum + p.price * cart[p.id], 0);
- const items = entries.map(p => ({
-  name: p.name,
-  quantity: cart[p.id],
-  price: p.price
- }));
- const payload = { name, phone, address, items, total };
-
- button.disabled = true;
- const oldButtonText = button.textContent;
- button.textContent = kh ? "កំពុងផ្ញើ..." : "SENDING...";
- try {
-  // Apps Script Web Apps do not expose their response to this page via CORS.
-  // text/plain avoids a browser preflight; the server receives the JSON body.
-  await fetch(ORDER_WEB_APP_URL, {
-   method: "POST",
-   mode: "no-cors",
-   headers: { "Content-Type": "text/plain;charset=utf-8" },
-   body: JSON.stringify(payload)
-  });
-  alert(kh
-   ? "បានផ្ញើសំណើបញ្ជាទិញហើយ។ សូមរង់ចាំការបញ្ជាក់ពីហាង។"
-   : "Order request sent. Please wait for the shop to confirm your order.");
-  cart = {};
-  renderCart();
-  document.getElementById("customer").value = "";
-  document.getElementById("phone").value = "";
-  document.getElementById("address").value = "";
- } catch (error) {
-  alert(kh ? "ផ្ញើមិនបានទេ។ សូមពិនិត្យអ៊ីនធឺណិត ហើយសាកម្ដងទៀត។" : "Could not send the order. Please check your connection and try again.");
- } finally {
-  button.disabled = false;
-  button.textContent = oldButtonText;
- }
+  button.disabled = true;
+  const oldText = button.textContent;
+  button.textContent = kh ? "កំពុងផ្ញើ..." : "SENDING...";
+  try {
+    await fetch(ORDER_WEB_APP_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: {"Content-Type":"text/plain;charset=utf-8"},
+      body: JSON.stringify(payload)
+    });
+    alert(kh
+      ? "បានផ្ញើសំណើបញ្ជាទិញហើយ។ សូមរង់ចាំការបញ្ជាក់ពីហាង។"
+      : "Order request sent. Please wait for the shop to confirm your order.");
+    cart = {};
+    renderCart();
+    ["customer","phone","address"].forEach(id => document.getElementById(id).value = "");
+    loadProducts();
+  } catch (error) {
+    alert(kh ? "ផ្ញើមិនបានទេ។ សូមពិនិត្យអ៊ីនធឺណិត ហើយសាកម្ដងទៀត។" : "Could not send the order. Please check your connection and try again.");
+  } finally {
+    button.disabled = false;
+    button.textContent = oldText;
+  }
 };
-document.getElementById("langBtn").onclick=()=>{kh=!kh;document.getElementById("productsTitle").textContent=kh?"ទំនិញរបស់យើង":"Shop collection";document.getElementById("cartTitle").textContent=kh?"កន្ត្រកទំនិញ":"Your cart";document.getElementById("checkoutTitle").textContent=kh?"បញ្ជាទិញ":"Checkout";document.getElementById("nameLabel").textContent=kh?"ឈ្មោះរបស់អ្នក":"Your name";document.getElementById("phoneLabel").textContent=kh?"លេខទូរស័ព្ទ":"Phone number";document.getElementById("addressLabel").textContent=kh?"អាសយដ្ឋានដឹកជញ្ជូន":"Delivery address";document.getElementById("orderBtn").textContent=kh?"បញ្ជាទិញតាម TELEGRAM":"PLACE ORDER VIA TELEGRAM";document.getElementById("barLabel").textContent=kh?"មើលកន្ត្រក":"VIEW CART";};
-renderProducts();renderCart();
+document.getElementById("langBtn").onclick = () => {
+  kh = !kh;
+  document.getElementById("productsTitle").textContent = kh ? "ទំនិញរបស់យើង" : "Shop collection";
+  document.getElementById("cartTitle").textContent = kh ? "កន្ត្រកទំនិញ" : "Your cart";
+  document.getElementById("checkoutTitle").textContent = kh ? "បញ្ជាទិញ" : "Checkout";
+  document.getElementById("nameLabel").textContent = kh ? "ឈ្មោះរបស់អ្នក" : "Your name";
+  document.getElementById("phoneLabel").textContent = kh ? "លេខទូរស័ព្ទ" : "Phone number";
+  document.getElementById("addressLabel").textContent = kh ? "អាសយដ្ឋានដឹកជញ្ជូន" : "Delivery address";
+  document.getElementById("orderBtn").textContent = kh ? "បញ្ជាទិញតាម TELEGRAM" : "PLACE ORDER VIA TELEGRAM";
+  document.getElementById("barLabel").textContent = kh ? "មើលកន្ត្រក" : "VIEW CART";
+};
+loadProducts();
+renderCart();
 </script>
 </body>
 </html>
