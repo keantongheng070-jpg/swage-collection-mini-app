@@ -57,7 +57,9 @@ footer{text-align:center;color:#888;font-size:11px;padding:25px 0}
 <section class="panel" id="cartPanel">
 <div class="section-title" style="margin:0 0 8px"><h2 id="cartTitle">Your cart</h2><span id="cartCount">0 items</span></div>
 <div id="cartItems"><div class="empty">Your cart is empty.</div></div>
-<div class="total"><span>Total</span><span id="total">$0.00</span></div>
+<div class="total"><span id="subtotalLabel">Subtotal</span><span id="subtotal">$0.00</span></div>
+<div class="total" style="font-weight:500;padding-top:8px"><span id="deliveryLabel">Delivery Fee</span><span id="deliveryFee">$2.00</span></div>
+<div class="total" style="border-top:1px solid var(--line);margin-top:10px;padding-top:12px"><span id="grandTotalLabel">Grand Total</span><span id="total">$0.00</span></div>
 </section>
 <section class="panel">
 <h2 style="font-size:17px;margin:0" id="checkoutTitle">Checkout</h2>
@@ -75,6 +77,12 @@ footer{text-align:center;color:#888;font-size:11px;padding:25px 0}
      target="_blank"
      style="display:block;background:#229ED9;color:white;padding:13px;margin:10px 0;border-radius:25px;text-decoration:none;font-weight:bold;">
     ✈️ Telegram Group
+  </a>
+
+  <a href="https://t.me/Swage_Collection"
+     target="_blank"
+     style="display:block;background:#168ACB;color:white;padding:13px;margin:10px 0;border-radius:25px;text-decoration:none;font-weight:bold;">
+    💬 Message Seller on Telegram
   </a>
 
   <a href="https://www.facebook.com/share/1GadXxBmo1/?mibextid=wwXIfr"
@@ -97,6 +105,8 @@ const tg = window.Telegram?.WebApp;
 if (tg) { tg.ready(); tg.expand(); }
 
 const ORDER_WEB_APP_URL = "https://script.google.com/macros/s/AKfycby-5uH9cLfaFGkcehjsX9Z4LfWTdNiI81yRj5VASTA1npc7itVqZ4BzsMkV-J409aJRqg/exec";
+const DELIVERY_FEE = 2.00; // One delivery fee per order
+const SELLER_TELEGRAM_URL = "https://t.me/Swage_Collection";
 let products = [];
 let cart = {};
 let category = "All";
@@ -209,9 +219,13 @@ function renderCart() {
     return product ? { ...product, size, quantity } : null;
   }).filter(Boolean);
   const count = entries.reduce((sum, item) => sum + item.quantity, 0);
-  const total = entries.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const subtotal = entries.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const deliveryFee = count > 0 ? DELIVERY_FEE : 0;
+  const grandTotal = subtotal + deliveryFee;
   document.getElementById("cartCount").textContent = count + " items";
-  document.getElementById("total").textContent = money(total);
+  document.getElementById("subtotal").textContent = money(subtotal);
+  document.getElementById("deliveryFee").textContent = money(deliveryFee);
+  document.getElementById("total").textContent = money(grandTotal);
   document.getElementById("cartItems").innerHTML = entries.length ? entries.map(item =>
     `<div class="cart-row">
       <div><b>${escapeHtml(item.name)}</b><br><span style="color:#777">Size: ${escapeHtml(item.size)} · ${money(item.price)} each</span></div>
@@ -223,7 +237,7 @@ function renderCart() {
     </div>`
   ).join("") : '<div class="empty">Your cart is empty.</div>';
   document.getElementById("cartBar").style.display = count ? "block" : "none";
-  document.getElementById("barTotal").textContent = money(total) + " · " + count;
+  document.getElementById("barTotal").textContent = money(grandTotal) + " · " + count;
 }
 document.querySelectorAll(".filter").forEach(button => {
   button.addEventListener("click", () => {
@@ -263,8 +277,10 @@ document.getElementById("orderBtn").onclick = async () => {
       return;
     }
   }
-  const total = entries.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  const payload = { name, phone, address, items: entries, total };
+  const subtotal = entries.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const deliveryFee = DELIVERY_FEE;
+  const total = subtotal + deliveryFee;
+  const payload = { name, phone, address, items: entries, subtotal, deliveryFee, total };
 
   button.disabled = true;
   const oldText = button.textContent;
@@ -300,6 +316,9 @@ document.getElementById("langBtn").onclick = () => {
   document.getElementById("addressLabel").textContent = kh ? "អាសយដ្ឋានដឹកជញ្ជូន" : "Delivery address";
   document.getElementById("orderBtn").textContent = kh ? "បញ្ជាទិញតាម TELEGRAM" : "PLACE ORDER VIA TELEGRAM";
   document.getElementById("barLabel").textContent = kh ? "មើលកន្ត្រក" : "VIEW CART";
+  document.getElementById("subtotalLabel").textContent = kh ? "តម្លៃទំនិញសរុប" : "Subtotal";
+  document.getElementById("deliveryLabel").textContent = kh ? "ថ្លៃដឹកជញ្ជូន" : "Delivery Fee";
+  document.getElementById("grandTotalLabel").textContent = kh ? "សរុបត្រូវបង់" : "Grand Total";
 };
 loadProducts();
 renderCart();
