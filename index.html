@@ -34,6 +34,25 @@ header{background:#111;color:white;padding:22px 16px 18px}
 .gallery-thumb{width:42px;height:42px;flex:0 0 42px;padding:0;border:2px solid transparent;border-radius:6px;overflow:hidden;background:#eee}
 .gallery-thumb.active{border-color:#111}.gallery-thumb img{width:100%;height:100%;object-fit:cover;display:block}
 .photo .placeholder{font-size:40px;font-weight:900;letter-spacing:2px;color:#bbb}
+
+/* Full-screen product image viewer */
+.image-modal{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.94);display:none;flex-direction:column;color:#fff;padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom))}
+.image-modal.open{display:flex}
+.image-modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 2px 12px}
+.image-modal-title{font-weight:700;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.image-modal-close{width:40px;height:40px;border:0;border-radius:50%;background:#292929;color:#fff;font-size:25px}
+.image-modal-stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#080808;border-radius:12px;touch-action:pan-y}
+.image-modal-stage img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;transform:scale(1);transform-origin:center center;transition:transform .15s ease;user-select:none;-webkit-user-drag:none}
+.image-modal-arrow{position:absolute;top:50%;transform:translateY(-50%);border:0;border-radius:50%;width:40px;height:40px;background:rgba(255,255,255,.2);color:#fff;font-size:27px;z-index:2}
+.image-modal-arrow.prev{left:10px}.image-modal-arrow.next{right:10px}
+.image-modal-bottom{padding:12px 2px 4px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.image-modal-count,.image-modal-views{font-size:13px;color:#ddd}
+.image-modal-tools{display:flex;gap:8px;align-items:center}
+.image-modal-tools button{min-width:38px;height:36px;border:1px solid #555;border-radius:9px;background:#222;color:#fff;font-size:18px}
+.image-modal-thumbs{display:flex;gap:7px;overflow-x:auto;padding:10px 0 2px;justify-content:center}
+.image-modal-thumb{width:52px;height:52px;flex:0 0 52px;border:2px solid transparent;border-radius:7px;overflow:hidden;padding:0;background:#222}
+.image-modal-thumb.active{border-color:#fff}.image-modal-thumb img{width:100%;height:100%;object-fit:cover}
+body.modal-open{overflow:hidden}
 .info{padding:12px}.name{font-weight:700;font-size:14px}.meta{font-size:11px;color:var(--muted);margin:5px 0 10px}
 .price-row{display:flex;align-items:center;justify-content:space-between;gap:8px}.price{font-weight:800}.add{background:#111;color:white;border:0;border-radius:20px;padding:8px 12px;font-size:12px}
 .size-select{width:100%;margin:9px 0 8px;padding:9px;border:1px solid var(--line);border-radius:8px;background:#fff}
@@ -115,6 +134,27 @@ footer{text-align:center;color:#888;font-size:11px;padding:25px 0}
 <footer>© 2026 SWAGE COLLECTION · THANK YOU FOR SHOPPING WITH US</footer>
 </main>
 <div class="cartbar" id="cartBar"><button id="cartBarBtn"><span id="barLabel">VIEW CART</span><span id="barTotal">$0.00 · 0</span></button></div>
+<div class="image-modal" id="imageModal" aria-hidden="true">
+  <div class="image-modal-head">
+    <div class="image-modal-title" id="imageModalTitle">Product</div>
+    <button class="image-modal-close" id="imageModalClose" type="button" aria-label="Close">×</button>
+  </div>
+  <div class="image-modal-stage" id="imageModalStage">
+    <button class="image-modal-arrow prev" id="imageModalPrev" type="button" aria-label="Previous image">‹</button>
+    <img id="imageModalImage" src="" alt="Product image">
+    <button class="image-modal-arrow next" id="imageModalNext" type="button" aria-label="Next image">›</button>
+  </div>
+  <div class="image-modal-bottom">
+    <span class="image-modal-count" id="imageModalCount">1 / 1</span>
+    <span class="image-modal-views" id="imageModalViews">◉ 0 Views</span>
+    <div class="image-modal-tools">
+      <button id="imageZoomOut" type="button" aria-label="Zoom out">−</button>
+      <button id="imageZoomReset" type="button" aria-label="Reset zoom">1×</button>
+      <button id="imageZoomIn" type="button" aria-label="Zoom in">+</button>
+    </div>
+  </div>
+  <div class="image-modal-thumbs" id="imageModalThumbs"></div>
+</div>
 <script>
 const tg = window.Telegram?.WebApp;
 if (tg) { tg.ready(); tg.expand(); }
@@ -168,10 +208,76 @@ function getProductImages(product) {
   else if (product.image) list = [product.image];
   return [...new Set(list.map(url => String(url || "").trim()).filter(Boolean))];
 }
+let modalImages = [];
+let modalIndex = 0;
+let modalZoom = 1;
+let modalProductId = "";
+function trackGlobalProductView(productId, display) {
+  const callbackName = "swageViewCallback_" + Date.now() + "_" + Math.floor(Math.random() * 100000);
+  window[callbackName] = function(result) {
+    if (result && result.success && display) {
+      display.textContent = "◉ " + Number(result.views || 0).toLocaleString() + " Views";
+    }
+    try { delete window[callbackName]; } catch (e) { window[callbackName] = undefined; }
+    if (script.parentNode) script.parentNode.removeChild(script);
+  };
+  const script = document.createElement("script");
+  script.src = ORDER_WEB_APP_URL + "?action=trackView&productId=" + encodeURIComponent(productId) + "&callback=" + callbackName + "&_=" + Date.now();
+  script.onerror = () => {
+    try { delete window[callbackName]; } catch (e) { window[callbackName] = undefined; }
+    if (script.parentNode) script.parentNode.removeChild(script);
+  };
+  document.body.appendChild(script);
+}
+
+function setModalZoom(value) {
+  modalZoom = Math.max(1, Math.min(3, value));
+  const image = document.getElementById("imageModalImage");
+  image.style.transform = "scale(" + modalZoom + ")";
+  document.getElementById("imageZoomReset").textContent = modalZoom.toFixed(1).replace(/\.0$/, "") + "×";
+}
+function showModalImage(next) {
+  if (!modalImages.length) return;
+  modalIndex = (next + modalImages.length) % modalImages.length;
+  const image = document.getElementById("imageModalImage");
+  image.src = modalImages[modalIndex];
+  image.alt = document.getElementById("imageModalTitle").textContent + " image " + (modalIndex + 1);
+  document.getElementById("imageModalCount").textContent = (modalIndex + 1) + " / " + modalImages.length;
+  document.querySelectorAll(".image-modal-thumb").forEach((thumb, i) => thumb.classList.toggle("active", i === modalIndex));
+  setModalZoom(1);
+}
+function openImageModal(product, images, startIndex) {
+  modalProductId = String(product.id);
+  modalImages = images.slice();
+  modalIndex = startIndex || 0;
+  const viewsDisplay = document.getElementById("imageModalViews");
+  document.getElementById("imageModalTitle").textContent = product.name || "Product";
+  viewsDisplay.textContent = "◉ " + Number(product.views || 0).toLocaleString() + " Views";
+  document.getElementById("imageModalThumbs").innerHTML = modalImages.map((url, i) =>
+    `<button class="image-modal-thumb ${i === modalIndex ? "active" : ""}" type="button" aria-label="View image ${i + 1}"><img src="${escapeHtml(url)}" alt=""></button>`
+  ).join("");
+  document.querySelectorAll(".image-modal-thumb").forEach((thumb, i) => thumb.addEventListener("click", () => showModalImage(i)));
+  showModalImage(modalIndex);
+  const modal = document.getElementById("imageModal");
+  modal.classList.add("open");
+  modal.setAttribute("aria-hidden", "false");
+  document.body.classList.add("modal-open");
+  trackGlobalProductView(modalProductId, viewsDisplay);
+  if (tg && tg.BackButton) { try { tg.BackButton.show(); } catch (e) {} }
+}
+function closeImageModal() {
+  const modal = document.getElementById("imageModal");
+  modal.classList.remove("open");
+  modal.setAttribute("aria-hidden", "true");
+  document.body.classList.remove("modal-open");
+  document.getElementById("imageModalImage").src = "";
+  if (tg && tg.BackButton) { try { tg.BackButton.hide(); } catch (e) {} }
+}
 function setupProductGalleries() {
   document.querySelectorAll(".product-gallery").forEach(gallery => {
     const images = JSON.parse(gallery.dataset.images || "[]");
-    if (images.length < 2) return;
+    if (!images.length) return;
+    const product = { id: gallery.dataset.productId, name: gallery.dataset.productName, views: Number(gallery.dataset.productViews) || 0 };
     let index = 0;
     const main = gallery.querySelector(".gallery-main-image");
     const count = gallery.querySelector(".gallery-count");
@@ -179,21 +285,26 @@ function setupProductGalleries() {
     const show = next => {
       index = (next + images.length) % images.length;
       main.src = images[index];
-      count.textContent = (index + 1) + " / " + images.length;
+      if (count) count.textContent = (index + 1) + " / " + images.length;
       thumbs.forEach((thumb, i) => thumb.classList.toggle("active", i === index));
     };
-    gallery.querySelector(".gallery-prev").addEventListener("click", () => show(index - 1));
-    gallery.querySelector(".gallery-next").addEventListener("click", () => show(index + 1));
-    thumbs.forEach((thumb, i) => thumb.addEventListener("click", () => show(i)));
-    let startX = 0;
+    const prev = gallery.querySelector(".gallery-prev");
+    const next = gallery.querySelector(".gallery-next");
+    if (prev) prev.addEventListener("click", event => { event.stopPropagation(); show(index - 1); });
+    if (next) next.addEventListener("click", event => { event.stopPropagation(); show(index + 1); });
+    thumbs.forEach((thumb, i) => thumb.addEventListener("click", event => { event.stopPropagation(); show(i); }));
     const stage = gallery.querySelector(".gallery-stage");
+    stage.addEventListener("click", () => openImageModal(product, images, index));
+    stage.style.cursor = "zoom-in";
+    let startX = 0;
     stage.addEventListener("touchstart", event => { startX = event.changedTouches[0].clientX; }, {passive:true});
     stage.addEventListener("touchend", event => {
       const delta = event.changedTouches[0].clientX - startX;
-      if (Math.abs(delta) > 35) show(index + (delta < 0 ? 1 : -1));
+      if (Math.abs(delta) > 45) show(index + (delta < 0 ? 1 : -1));
     }, {passive:true});
   });
 }
+
 function renderProducts() {
   const visible = products.filter(p =>
     category === "All" || p.category === category
@@ -202,12 +313,12 @@ function renderProducts() {
   document.getElementById("products").innerHTML = visible.length ? visible.map(p => {
     const sizeOptions = p.sizes.map(size => {
       const qty = available(p, size);
-      return `<option value="${escapeHtml(size)}" ${qty < 1 ? "disabled" : ""}>${escapeHtml(size)}${qty < 1 ? " — Sold out" : " — " + qty + " left"}</option>`;
+      return `<option value="${escapeHtml(size)}" ${qty < 1 ? "disabled" : ""}>${escapeHtml(size)}</option>`;
     }).join("");
     const images = getProductImages(p);
     const safeImages = escapeHtml(JSON.stringify(images));
     const imageGallery = images.length
-      ? `<div class="product-gallery" data-images="${safeImages}">
+      ? `<div class="product-gallery" data-product-id="${escapeHtml(p.id)}" data-product-name="${escapeHtml(p.name)}" data-product-views="${Number(p.views) || 0}" data-images="${safeImages}">
           <div class="gallery-stage">
             <img class="gallery-main-image" src="${escapeHtml(images[0])}" alt="${escapeHtml(p.name)}" onerror="this.style.display='none'">
             ${images.length > 1 ? `<button class="gallery-arrow prev gallery-prev" type="button" aria-label="Previous image">‹</button><button class="gallery-arrow next gallery-next" type="button" aria-label="Next image">›</button><span class="gallery-count">1 / ${images.length}</span>` : ""}
@@ -296,6 +407,23 @@ function renderCart() {
   document.getElementById("cartBar").style.display = count ? "block" : "none";
   document.getElementById("barTotal").textContent = money(grandTotal) + " · " + count;
 }
+document.getElementById("imageModalClose").addEventListener("click", closeImageModal);
+document.getElementById("imageModalPrev").addEventListener("click", () => showModalImage(modalIndex - 1));
+document.getElementById("imageModalNext").addEventListener("click", () => showModalImage(modalIndex + 1));
+document.getElementById("imageZoomIn").addEventListener("click", () => setModalZoom(modalZoom + 0.5));
+document.getElementById("imageZoomOut").addEventListener("click", () => setModalZoom(modalZoom - 0.5));
+document.getElementById("imageZoomReset").addEventListener("click", () => setModalZoom(1));
+document.getElementById("imageModalImage").addEventListener("dblclick", () => setModalZoom(modalZoom > 1 ? 1 : 2));
+document.getElementById("imageModal").addEventListener("click", event => {
+  if (event.target.id === "imageModal") closeImageModal();
+});
+document.addEventListener("keydown", event => {
+  if (!document.getElementById("imageModal").classList.contains("open")) return;
+  if (event.key === "Escape") closeImageModal();
+  if (event.key === "ArrowLeft") showModalImage(modalIndex - 1);
+  if (event.key === "ArrowRight") showModalImage(modalIndex + 1);
+});
+
 document.querySelectorAll(".filter").forEach(button => {
   button.addEventListener("click", () => {
     category = button.dataset.cat;
